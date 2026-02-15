@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Light Controller</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #3a3a3a;
+            color: #e0e0e0;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+            transition: background 0.6s ease;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                /* Center yellow divider line */
+                repeating-linear-gradient(0deg, 
+                    transparent 0px, 
+                    transparent 20px, 
+                    #FFD700 20px, 
+                    #FFD700 50px,
+                    transparent 50px,
+                    transparent 70px
+                );
+            background-position: center;
+            background-size: 4px 100%;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        header, main { position: relative; z-index: 1; }
+
+        header {
+            background: linear-gradient(135deg, rgba(20, 20, 20, 0.95) 0%, rgba(30, 30, 30, 0.95) 100%);
+            backdrop-filter: blur(10px);
+            border-bottom: 3px solid #00dd77;
+            padding: 25px 20px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        header h1 {
+            font-size: 32px;
+            color: #00ff99;
+            margin-bottom: 6px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(0, 255, 153, 0.3);
+        }
+
+        header p {
+            color: #aaa;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .mode-indicator {
+            display: inline-block;
+            font-size: 11px;
+            color: #00dd77;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            background: rgba(0, 221, 119, 0.1);
+            padding: 6px 12px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 221, 119, 0.3);
+        }
+
+        main {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 20px 60px 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: start;
+        }
+
+        .intersection-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+        }
+
+        .intersection-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #00ff99;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-shadow: 0 0 15px rgba(0, 255, 153, 0.2);
+        }
+
+        .intersection-grid {
+            display: grid;
+            grid-template-columns: 200px 80px 200px;
+            grid-template-rows: 200px 80px 200px;
+            gap: 20px;
+            align-items: center;
+            justify-items: center;
+            position: relative;
+            background: repeating-linear-gradient(90deg, rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 1px, transparent 1px, transparent 4px),
+                        repeating-linear-gradient(0deg, rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 1px, transparent 1px, transparent 4px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(0, 221, 119, 0.1);
+        }
+
+        .tl-north-south {
+            grid-column: 1;
+            grid-row: 1 / 4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .tl-east-west {
+            grid-column: 1 / 4;
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .traffic-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .traffic-fixture {
+            position: relative;
+            width: 110px;
+            height: 340px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+            border-radius: 20px;
+            padding: 12px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            border: 2px solid #333;
+            overflow: hidden;
+        }
+
+        .traffic-fixture::after {
+            content: '';
+            position: absolute;
+            bottom: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 70px;
+            background: linear-gradient(90deg, #2a2a3e 0%, #454560 50%, #2a2a3e 100%);
+            border-radius: 4px;
+            box-shadow: -2px 3px 12px rgba(0, 0, 0, 0.9), inset -1px 0 1px rgba(255, 255, 255, 0.1);
+        }
+
+        .lights-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .light {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            cursor: default;
+            position: relative;
+            flex-shrink: 0;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        .light.red {
+            background: radial-gradient(circle at 30% 30%, #1a0000, #330000);
+            box-shadow: 0 0 5px rgba(255, 0, 0, 0.15), inset 0 2px 8px rgba(0, 0, 0, 0.4), inset -1px -1px 3px rgba(255, 0, 0, 0.1);
+            border: 2px solid #4a0000;
+        }
+
+        .light.red.active {
+            animation: fadeIn 0.3s ease-out, pulseRed 2s ease-in-out 0.2s infinite;
+            background: radial-gradient(circle at 30% 30%, #ff6666, #cc0000);
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.7), 0 0 35px rgba(255, 0, 0, 0.35), inset 0 2px 8px rgba(255, 100, 100, 0.2), inset -1px -1px 3px rgba(0, 0, 0, 0.3);
+            border: 2px solid #ff6666;
+        }
+
+        .light.yellow {
+            background: radial-gradient(circle at 30% 30%, #332200, #333300);
+            box-shadow: 0 0 5px rgba(255, 200, 0, 0.1), inset 0 2px 8px rgba(0, 0, 0, 0.4), inset -1px -1px 3px rgba(255, 180, 0, 0.05);
+            border: 2px solid #443300;
+        }
+
+        .light.yellow.active {
+            animation: fadeIn 0.3s ease-out, pulseYellow 2s ease-in-out 0.2s infinite;
+            background: radial-gradient(circle at 30% 30%, #ffff66, #ffcc00);
+            box-shadow: 0 0 15px rgba(255, 255, 0, 0.7), 0 0 35px rgba(255, 255, 0, 0.35), inset 0 2px 8px rgba(255, 255, 100, 0.2), inset -1px -1px 3px rgba(0, 0, 0, 0.3);
+            border: 2px solid #ffff66;
+        }
+
+        .light.green {
+            background: radial-gradient(circle at 30% 30%, #003300, #003300);
+            box-shadow: 0 0 5px rgba(0, 255, 0, 0.15), inset 0 2px 8px rgba(0, 0, 0, 0.4), inset -1px -1px 3px rgba(0, 255, 0, 0.1);
+            border: 2px solid #002200;
+        }
+
+        .light.green.active {
+            animation: fadeIn 0.3s ease-out, pulseGreen 2s ease-in-out 0.2s infinite;
+            background: radial-gradient(circle at 30% 30%, #66ff66, #00cc00);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.7), 0 0 35px rgba(0, 255, 0, 0.35), inset 0 2px 8px rgba(100, 255, 100, 0.2), inset -1px -1px 3px rgba(0, 0, 0, 0.3);
+            border: 2px solid #66ff66;
+        }
+
+        @keyframes fadeIn { from { opacity: 0.5; } to { opacity: 1; } }
+        @keyframes pulseRed { 0%, 100% { box-shadow: 0 0 15px rgba(255, 0, 0, 0.7), 0 0 35px rgba(255, 0, 0, 0.35), inset 0 2px 8px rgba(255, 100, 100, 0.2), inset -1px -1px 3px rgba(0, 0, 0, 0.3); } 50% { box-shadow: 0 0 25px rgba(255, 0, 0, 0.9), 0 0 50px rgba(255, 0, 0, 0.5), inset 0 2px 8px rgba(255, 100, 100, 0.3), inset -1px -1px 3px rgba(0, 0, 0, 0.3); } }
+        @keyframes pulseYellow { 0%, 100% { box-shadow: 0 0 15px rgba(255, 255, 0, 0.7), 0 0 35px rgba(255, 255, 0, 0.35), inset 0 2px 8px rgba(255, 255, 100, 0.2), inset -1px -1px 3px rgba(0, 0, 0, 0.3); } 50% { box-shadow: 0 0 25px rgba(255, 255, 0, 0.9), 0 0 50px rgba(255, 255, 0, 0.5), inset 0 2px 8px rgba(255, 255, 100, 0.3), inset -1px -1px 3px rgba(0, 0, 0, 0.3); } }
+        @keyframes pulseGreen { 0%, 100% { box-shadow: 0 0 15px rgba(0, 255, 0, 0.7), 0 0 35px rgba(0, 255, 0, 0.35), inset 0 2px 8px rgba(100, 255, 100, 0.2), inset -1px -1px 3px rgba(0, 0, 0, 0.3); } 50% { box-shadow: 0 0 25px rgba(0, 255, 0, 0.9), 0 0 50px rgba(0, 255, 0, 0.5), inset 0 2px 8px rgba(100, 255, 100, 0.3), inset -1px -1px 3px rgba(0, 0, 0, 0.3); } }
+
+        .pedestrian-signals { display: flex; gap: 20px; justify-content: center; width: 100%; margin-top: 20px; }
+        .walk-signal { width: 70px; height: 90px; background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%); border: 2px solid #333; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-around; padding: 8px; text-align: center; transition: all 0.3s ease; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); }
+        .walk-signal.active { background: linear-gradient(135deg, #1a2a1a 0%, #152015 100%); border: 2px solid #00ff99; box-shadow: 0 0 20px rgba(0, 255, 153, 0.5), inset 0 2px 8px rgba(0, 255, 153, 0.15), 0 8px 20px rgba(0, 0, 0, 0.4); animation: walkPulse 1s ease-in-out infinite; }
+        .walk-signal-state { font-size: 28px; transition: all 0.3s ease; color: #ff5555; }
+        .walk-signal.active .walk-signal-state { color: #00ff99; }
+        .walk-signal-label { font-size: 9px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+        .walk-signal.active .walk-signal-label { color: #00ff99; font-weight: 800; }
+        @keyframes walkPulse { 0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 153, 0.5), inset 0 2px 8px rgba(0, 255, 153, 0.15), 0 8px 20px rgba(0, 0, 0, 0.4); } 50% { box-shadow: 0 0 30px rgba(0, 255, 153, 0.7), inset 0 2px 8px rgba(0, 255, 153, 0.25), 0 8px 20px rgba(0, 0, 0, 0.4); } }
+
+        .status-panel { background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%); border: 1px solid rgba(0, 221, 119, 0.2); border-radius: 12px; padding: 18px; width: 100%; max-width: 180px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); margin-top: 20px; }
+        .signal-indicator { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; }
+        .signal-dot { width: 12px; height: 12px; border-radius: 50%; background: #555; box-shadow: 0 0 6px rgba(85, 85, 85, 0.4); transition: all 0.3s ease; }
+        .signal-dot.red { background: #ff5555; box-shadow: 0 0 10px rgba(255, 0, 0, 0.6); }
+        .signal-dot.yellow { background: #ffff55; box-shadow: 0 0 10px rgba(255, 255, 0, 0.6); }
+        .signal-dot.green { background: #55ff55; box-shadow: 0 0 10px rgba(0, 255, 0, 0.6); }
+        .signal-name { font-size: 11px; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; }
+        .timer-section { display: flex; flex-direction: column; gap: 8px; }
+        .timer-label { font-size: 9px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+        .timer-display { font-size: 32px; font-weight: 700; color: #00ff99; font-variant-numeric: tabular-nums; transition: color 0.3s ease; }
+        .timer-bar { width: 100%; height: 4px; background: #222; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+        .timer-progress { height: 100%; background: linear-gradient(90deg, #00ff99 0%, #00dd77 100%); transition: width 0.1s linear; border-radius: 2px; }
+
+        .traffic-flow { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .traffic-flow-label { font-size: 10px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+        .car-queue { width: 140px; height: 100px; background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%); border: 1px solid rgba(0, 221, 119, 0.15); border-radius: 8px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-end; gap: 6px; padding: 8px; overflow: hidden; position: relative; }
+        .car { width: 40px; height: 20px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #000; transition: all 0.3s ease; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+        .car.red { background: linear-gradient(135deg, #ff5555 0%, #cc0000 100%); }
+        .car.blue { background: linear-gradient(135deg, #5555ff 0%, #0000cc 100%); }
+        .car.silver { background: linear-gradient(135deg, #cccccc 0%, #888888 100%); }
+        .car.green { background: linear-gradient(135deg, #55ff55 0%, #00cc00 100%); }
+        .car.yellow { background: linear-gradient(135deg, #ffff55 0%, #ffcc00 100%); }
+        .car.moving { animation: carMove 2.5s ease-in forwards; }
+        @keyframes carMove { from { transform: translateY(0) scale(1); opacity: 1; } to { transform: translateY(-180px) scale(0.8); opacity: 0; } }
+        .queue-status { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+
+        .control-panel { background: linear-gradient(135deg, rgba(20, 20, 20, 0.95) 0%, rgba(30, 30, 30, 0.95) 100%); backdrop-filter: blur(10px); border: 1px solid rgba(0, 221, 119, 0.15); border-radius: 16px; padding: 30px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 25px; max-height: 90vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(0, 221, 119, 0.3) transparent; }
+        .control-panel::-webkit-scrollbar { width: 6px; }
+        .control-panel::-webkit-scrollbar-track { background: transparent; }
+        .control-panel::-webkit-scrollbar-thumb { background: rgba(0, 221, 119, 0.3); border-radius: 3px; }
+        .control-panel::-webkit-scrollbar-thumb:hover { background: rgba(0, 221, 119, 0.5); }
+
+        .panel-header { border-bottom: 2px solid rgba(0, 221, 119, 0.3); padding-bottom: 16px; }
+        .panel-title { font-size: 20px; font-weight: 700; color: #00ff99; letter-spacing: 1px; text-shadow: 0 0 10px rgba(0, 255, 153, 0.2); }
+        .panel-subtitle { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 6px; }
+
+        .status-display { background: linear-gradient(135deg, rgba(30, 30, 30, 0.6) 0%, rgba(20, 20, 20, 0.6) 100%); border: 1px solid rgba(0, 221, 119, 0.15); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .status-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+        .status-label { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+        .status-value { font-size: 13px; font-weight: 700; color: #00ff99; font-variant-numeric: tabular-nums; }
+
+        .control-section { display: flex; flex-direction: column; gap: 12px; }
+        .section-title { font-size: 12px; font-weight: 700; color: #00dd77; text-transform: uppercase; letter-spacing: 1px; }
+        .button-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .btn { padding: 12px 14px; border: 1px solid rgba(0, 221, 119, 0.2); border-radius: 8px; background: linear-gradient(135deg, rgba(40, 40, 40, 0.8) 0%, rgba(30, 30, 30, 0.8) 100%); color: #e0e0e0; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1); text-transform: uppercase; letter-spacing: 0.5px; position: relative; overflow: hidden; }
+        .btn:hover { background: linear-gradient(135deg, rgba(50, 50, 50, 0.9) 0%, rgba(40, 40, 40, 0.9) 100%); border-color: rgba(0, 221, 119, 0.4); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 221, 119, 0.2); }
+        .btn:active { transform: translateY(0); }
+        .btn:focus { outline: none; box-shadow: 0 0 0 3px rgba(0, 221, 119, 0.3); }
+        .btn.primary { background: linear-gradient(135deg, #00dd77 0%, #00bb66 100%); border-color: #00ff99; color: #000; }
+        .btn.primary:hover { background: linear-gradient(135deg, #00ff88 0%, #00dd77 100%); box-shadow: 0 10px 25px rgba(0, 255, 152, 0.3); }
+        .btn.danger { background: linear-gradient(135deg, #ff6666 0%, #dd1111 100%); border-color: #ff8888; color: #fff; }
+        .btn.danger:hover { background: linear-gradient(135deg, #ff8888 0%, #ff3333 100%); box-shadow: 0 10px 25px rgba(255, 100, 100, 0.3); }
+        .btn.full-width { grid-column: 1 / -1; }
+
+        .emergency-section { display: none; padding-top: 12px; border-top: 1px solid rgba(0, 221, 119, 0.15); }
+        .emergency-section.show { display: block; animation: slideDown 0.3s ease-out; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .stats-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: rgba(0, 221, 119, 0.05); padding: 14px; border-radius: 8px; border: 1px solid rgba(0, 221, 119, 0.15); }
+        .stat-item { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: rgba(10, 30, 60, 0.4); border-radius: 6px; transition: all 0.3s ease; border: 1px solid rgba(0, 221, 119, 0.1); }
+        .stat-item:hover { background: rgba(10, 30, 60, 0.6); border-color: rgba(0, 221, 119, 0.25); }
+        .stat-label { font-size: 9px; text-transform: uppercase; color: #666; font-weight: 700; letter-spacing: 0.5px; }
+        .stat-value { font-size: 18px; font-weight: 700; color: #00ff99; font-variant-numeric: tabular-nums; }
+
+        .log-panel { background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%); border: 1px solid rgba(0, 221, 119, 0.15); border-radius: 8px; padding: 12px; height: 180px; overflow-y: auto; font-size: 10px; font-family: "Monaco", "Courier New", monospace; scrollbar-width: thin; scrollbar-color: rgba(0, 221, 119, 0.3) transparent; }
+        .log-panel::-webkit-scrollbar { width: 4px; }
+        .log-panel::-webkit-scrollbar-track { background: transparent; }
+        .log-panel::-webkit-scrollbar-thumb { background: rgba(0, 221, 119, 0.3); border-radius: 2px; }
+        .log-entry { color: #00ff99; padding: 6px 0; border-bottom: 1px solid rgba(0, 221, 119, 0.1); word-break: break-all; }
+        .log-entry:last-child { border-bottom: none; }
+
+        /* Rain Mode Styles */
+        body.rain {
+            background: #2a2a2a;
+        }
+
+        body.rain .intersection-grid,
+        body.rain .traffic-fixture,
+        body.rain .control-panel {
+            filter: brightness(0.85) saturate(0.9);
+        }
+
+        body.rain .log-panel::before {
+            content: '🌧️ Rain conditions detected - Extended signal timings active';
+            display: block;
+            color: #6BB6FF;
+            font-weight: 700;
+            padding: 4px 0 8px 0;
+            border-bottom: 1px solid rgba(107, 182, 255, 0.3);
+            margin-bottom: 8px;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 1024px) {
+            main { grid-template-columns: 1fr; gap: 40px; }
+            .intersection-grid { grid-template-columns: 160px 60px 160px; grid-template-rows: 160px 60px 160px; gap: 15px; padding: 20px; }
+            .traffic-fixture { width: 100px; height: 300px; padding: 10px; }
+            .light { width: 80px; height: 80px; }
+            .lights-container { gap: 12px; }
+            .walk-signal { width: 60px; height: 80px; font-size: 9px; }
+            .timer-display { font-size: 28px; }
+            .control-panel { max-height: none; }
+        }
+
+        @media (max-width: 768px) {
+            header h1 { font-size: 24px; }
+            main { padding: 25px 15px 40px; gap: 30px; }
+            .intersection-title { font-size: 14px; }
+            .intersection-grid { grid-template-columns: 120px 50px 120px; grid-template-rows: 120px 50px 120px; gap: 12px; padding: 15px; }
+            .tl-north-south { gap: 10px; }
+            .tl-east-west { gap: 10px; }
+            .traffic-fixture { width: 90px; height: 270px; padding: 8px; }
+            .light { width: 70px; height: 70px; }
+            .lights-container { gap: 10px; }
+            .traffic-fixture::after { height: 60px; bottom: -60px; width: 6px; }
+            .walk-signal { width: 55px; height: 70px; padding: 6px; }
+            .walk-signal-state { font-size: 20px; }
+            .walk-signal-label { font-size: 8px; }
+            .pedestrian-signals { gap: 15px; margin-top: 15px; }
+            .status-panel { max-width: 160px; padding: 14px; }
+            .timer-display { font-size: 24px; }
+            .control-panel { padding: 20px; gap: 18px; }
+            .panel-title { font-size: 16px; }
+            .button-group { gap: 8px; }
+            .btn { padding: 10px 12px; font-size: 10px; }
+            .log-panel { height: 150px; font-size: 9px; }
+            .stats-panel { gap: 10px; padding: 12px; }
+            .stat-item { padding: 10px; }
+            .stat-value { font-size: 16px; }
+        }
+
+        @media (max-width: 480px) {
+            header { padding: 15px 12px; }
+            header h1 { font-size: 18px; letter-spacing: 1px; }
+            header p { font-size: 11px; }
+            main { padding: 15px 12px 30px; gap: 20px; }
+            .intersection-grid { grid-template-columns: 80px 40px 80px; grid-template-rows: 80px 40px 80px; gap: 8px; padding: 12px; }
+            .intersection-title { font-size: 12px; }
+            .traffic-fixture { width: 75px; height: 225px; padding: 6px; }
+            .light { width: 60px; height: 60px; }
+            .lights-container { gap: 8px; }
+            .traffic-fixture::after { height: 50px; bottom: -50px; width: 5px; }
+            .walk-signal { width: 48px; height: 60px; padding: 5px; }
+            .walk-signal-state { font-size: 18px; }
+            .walk-signal-label { font-size: 7px; }
+            .pedestrian-signals { gap: 12px; margin-top: 12px; }
+            .status-panel { max-width: 150px; padding: 12px; }
+            .timer-display { font-size: 20px; }
+            .traffic-flow { margin-top: 15px; }
+            .car-queue { width: 120px; height: 80px; }
+            .car { width: 35px; height: 18px; font-size: 9px; }
+            .control-panel { padding: 18px; gap: 15px; }
+            .panel-title { font-size: 14px; }
+            .panel-subtitle { font-size: 10px; }
+            .button-group { grid-template-columns: 1fr; gap: 8px; }
+            .btn { padding: 10px 12px; font-size: 10px; }
+            .log-panel { height: 120px; font-size: 9px; padding: 10px; }
+            .stats-panel { grid-template-columns: 1fr; gap: 8px; padding: 10px; }
+            .stat-item { padding: 8px; }
+            .stat-value { font-size: 14px; }
+            .status-display { padding: 12px; }
+            .status-row { padding: 6px 0; font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🚦 Traffic Light Controller</h1>
+        <p>Smart Intersection Management System</p>
+        <div class="mode-indicator" id="modeIndicator">Day Mode</div>
+    </header>
+
+    <main>
+        <section class="intersection-section">
+            <div class="intersection-title">Live Intersection View</div>
+            
+            <div class="intersection-grid">
+                <!-- NORTH-SOUTH TRAFFIC LIGHT -->
+                <div class="tl-north-south">
+                    <div class="traffic-label">North-South</div>
+                    <div class="traffic-fixture">
+                        <div class="lights-container">
+                            <div class="light red" id="nsRedLight"></div>
+                            <div class="light yellow" id="nsYellowLight"></div>
+                            <div class="light green" id="nsGreenLight"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EAST-WEST TRAFFIC LIGHT -->
+                <div class="tl-east-west">
+                    <div class="traffic-label">East-West</div>
+                    <div class="traffic-fixture">
+                        <div class="lights-container">
+                            <div class="light red" id="ewRedLight"></div>
+                            <div class="light yellow" id="ewYellowLight"></div>
+                            <div class="light green" id="ewGreenLight"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pedestrian-signals">
+                <div class="walk-signal" id="nsWalk" data-direction="ns">
+                    <div class="walk-signal-state">🚫</div>
+                    <div class="walk-signal-label">Don't Walk</div>
+                </div>
+                <div class="walk-signal" id="ewWalk" data-direction="ew">
+                    <div class="walk-signal-state">🚫</div>
+                    <div class="walk-signal-label">Don't Walk</div>
+                </div>
+            </div>
+
+            <div class="status-panel" id="statusPanel">
+                <div class="signal-indicator">
+                    <div class="signal-dot" id="signalDot"></div>
+                    <div class="signal-name" id="signalName">RED</div>
+                </div>
+                <div class="timer-section">
+                    <span class="timer-label">Next Change</span>
+                    <div class="timer-display" id="timerDisplay">20</div>
+                    <div class="timer-bar">
+                        <div class="timer-progress" id="timerProgress" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="traffic-flow">
+                <span class="traffic-flow-label">Traffic Flow</span>
+                <div class="car-queue" id="carQueue"></div>
+                <div class="queue-status" id="queueStatus">0 Cars</div>
+            </div>
+        </section>
+
+        <section class="control-panel">
+            <div class="panel-header">
+                <div class="panel-title">Control Panel</div>
+                <div class="panel-subtitle">Traffic Management</div>
+            </div>
+
+            <div class="status-display">
+                <div class="status-row">
+                    <span class="status-label">State:</span>
+                    <span class="status-value" id="stateLabel">NS_GREEN</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">Timer:</span>
+                    <span class="status-value" id="timerLabel">20s</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">Uptime:</span>
+                    <span class="status-value" id="uptimeLabel">0s</span>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <div class="section-title">Environment</div>
+                <div class="button-group">
+                    <button class="btn primary" id="nightModeBtn">🌙 Night</button>
+                    <button class="btn primary" id="rainModeBtn">🌧️ Rain</button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <div class="section-title">Pedestrian Request</div>
+                <div class="button-group">
+                    <button class="btn" id="pedNSBtn">🚶 North-South</button>
+                    <button class="btn" id="pedEWBtn">🚶 East-West</button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <div class="section-title">Emergency Override</div>
+                <div class="button-group">
+                    <button class="btn danger" id="emergencyNSBtn">🚨 NS Priority</button>
+                    <button class="btn danger" id="emergencyEWBtn">🚨 EW Priority</button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <div class="section-title">Statistics</div>
+                <div class="stats-panel">
+                    <div class="stat-item">
+                        <div class="stat-label">Cycles</div>
+                        <div class="stat-value" id="cycleCount">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">NS Green</div>
+                        <div class="stat-value" id="nsGreenTime">0s</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">EW Green</div>
+                        <div class="stat-value" id="ewGreenTime">0s</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Ped Served</div>
+                        <div class="stat-value" id="pedServed">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <div class="section-title">System Log</div>
+                <div class="log-panel" id="logBox"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let currentState = {};
+        let emergencyMode = false;
+        let startTime = Date.now();
+        let updateIntervalId = null;
+
+        let statistics = {
+            cycles: 0, nsGreenTime: 0, ewGreenTime: 0, pedRequestsServed: 0,
+            lastState: null, stateStartTime: Date.now(), nsWalkActive: false, ewWalkActive: false
+        };
+
+        async function updateState() {
+            try {
+                const response = await fetch('/api/state', { method: 'GET', headers: { 'Content-Type': 'application/json' } });
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const newState = await response.json();
+                if (JSON.stringify(newState) !== JSON.stringify(currentState)) {
+                    console.log('State changed:', newState.state, 'Timer:', newState.timer);
+                    currentState = newState;
+                    updateUI();
+                }
+            } catch (error) {
+                console.error('Connection error:', error);
+            }
+        }
+
+        function updateUI() {
+            updateTrafficLights(); updateWalkSignals(); updateStatus();
+            updateLogs(); manageTrafficFlow(); updateStatistics();
+            updateBodyClasses(); updateModeIndicator();
+        }
+
+        function updateTrafficLights() {
+            const state = currentState.state || 'NS_GREEN';
+            const nightMode = currentState.night_mode || false;
+            const blinkOn = currentState.blink_on || false;
+            
+            const nsRed = document.getElementById('nsRedLight');
+            const nsYellow = document.getElementById('nsYellowLight');
+            const nsGreen = document.getElementById('nsGreenLight');
+
+            const ewRed = document.getElementById('ewRedLight');
+            const ewYellow = document.getElementById('ewYellowLight');
+            const ewGreen = document.getElementById('ewGreenLight');
+
+            // Check if elements exist
+            if (!nsRed || !ewRed) {
+                console.error('Traffic light elements not found!', { nsRed, ewRed });
+                return;
+            }
+
+            // Night mode: NS yellow blinks, EW red blinks
+            if (nightMode) {
+                console.log(`🌙 NIGHT MODE | NS Yellow: ${blinkOn} | EW Red: ${blinkOn}`);
+                
+                // North-South: blinking yellow only
+                updateLightClass(nsRed, false);
+                updateLightClass(nsYellow, blinkOn);
+                updateLightClass(nsGreen, false);
+                
+                // East-West: blinking red only
+                updateLightClass(ewRed, blinkOn);
+                updateLightClass(ewYellow, false);
+                updateLightClass(ewGreen, false);
+                return;
+            }
+
+            // Normal mode
+            const nsRedActive = state.includes('RED') || state === 'EW_GREEN' || state === 'EW_YELLOW' || state === 'PED_EW_WALK' || state === 'ALL_RED1' || state === 'ALL_RED2';
+            const nsYellowActive = state === 'NS_YELLOW';
+            const nsGreenActive = state === 'NS_GREEN' || state === 'PED_NS_WALK';
+
+            const ewRedActive = state.includes('RED') || state === 'NS_GREEN' || state === 'NS_YELLOW' || state === 'PED_NS_WALK' || state === 'ALL_RED1' || state === 'ALL_RED2';
+            const ewYellowActive = state === 'EW_YELLOW';
+            const ewGreenActive = state === 'EW_GREEN' || state === 'PED_EW_WALK';
+
+            console.log(`State: ${state} | NS: R=${nsRedActive} Y=${nsYellowActive} G=${nsGreenActive} | EW: R=${ewRedActive} Y=${ewYellowActive} G=${ewGreenActive}`);
+
+            updateLightClass(nsRed, nsRedActive);
+            updateLightClass(nsYellow, nsYellowActive);
+            updateLightClass(nsGreen, nsGreenActive);
+            updateLightClass(ewRed, ewRedActive);
+            updateLightClass(ewYellow, ewYellowActive);
+            updateLightClass(ewGreen, ewGreenActive);
+        }
+
+        function updateLightClass(element, shouldBeActive) {
+            const isActive = element.classList.contains('active');
+            if (shouldBeActive && !isActive) element.classList.add('active');
+            else if (!shouldBeActive && isActive) element.classList.remove('active');
+        }
+
+        let pedestrianStates = { ns: { isWalk: false, wasWalk: false }, ew: { isWalk: false, wasWalk: false } };
+        let carCount = 0, carColors = ['red', 'blue', 'silver', 'green', 'yellow'], lightIsGreen = false, lastCarSpawnTime = Date.now();
+
+        function createCar() {
+            const queue = document.getElementById('carQueue');
+            const car = document.createElement('div');
+            car.className = 'car appearing';
+            car.classList.add(carColors[Math.floor(Math.random() * carColors.length)]);
+            queue.appendChild(car);
+            carCount++;
+            updateQueueStatus();
+        }
+
+        function moveCar(car) {
+            car.classList.add('moving');
+            setTimeout(() => { if (car.parentElement) { car.remove(); carCount--; updateQueueStatus(); } }, 2500);
+        }
+
+        function updateQueueStatus() {
+            const status = document.getElementById('queueStatus');
+            if (status) status.textContent = carCount + ' Car' + (carCount !== 1 ? 's' : '');
+        }
+
+        function manageTrafficFlow() {
+            const state = currentState.state || 'NS_GREEN';
+            const isGreenNow = state === 'NS_GREEN' || state === 'EW_GREEN';
+            const queue = document.getElementById('carQueue');
+            if (!queue) return;
+            if (isGreenNow && !lightIsGreen) {
+                queue.querySelectorAll('.car:not(.moving)').forEach(car => setTimeout(() => moveCar(car), Math.random() * 200));
+            }
+            if (!isGreenNow) {
+                const now = Date.now();
+                if (now - lastCarSpawnTime > 1000) { createCar(); lastCarSpawnTime = now; }
+            }
+            lightIsGreen = isGreenNow;
+        }
+
+        function updateWalkSignals() {
+            const state = currentState.state || 'NS_GREEN';
+            const nsWalk = document.getElementById('nsWalk');
+            const ewWalk = document.getElementById('ewWalk');
+            updatePedestrianSignal(nsWalk, state === 'PED_NS_WALK', 'ns');
+            updatePedestrianSignal(ewWalk, state === 'PED_EW_WALK', 'ew');
+        }
+
+        function updatePedestrianSignal(element, isWalk, direction) {
+            const stateKey = direction;
+            const wasWalk = pedestrianStates[stateKey].wasWalk;
+            pedestrianStates[stateKey].isWalk = isWalk;
+            const stateElement = element.querySelector('.walk-signal-state');
+            const labelElement = element.querySelector('.walk-signal-label');
+            if (isWalk) {
+                element.classList.add('active');
+                if (!wasWalk) { element.classList.add('alert'); setTimeout(() => element.classList.remove('alert'), 500); }
+                stateElement.textContent = '🚶';
+                labelElement.textContent = 'WALK';
+            } else {
+                element.classList.remove('active');
+                stateElement.textContent = '🚫';
+                labelElement.textContent = "Don't Walk";
+            }
+            pedestrianStates[stateKey].wasWalk = isWalk;
+        }
+
+        function updateStatus() {
+            const stateElement = document.getElementById('stateLabel');
+            const timerElement = document.getElementById('timerLabel');
+            const uptimeElement = document.getElementById('uptimeLabel');
+            const displayState = (currentState.state || 'NS_GREEN').replace(/_/g, ' ').split(' ').map(word => word.charAt(0) + word.slice(1).toLowerCase()).join(' ');
+            if (stateElement.textContent !== displayState) stateElement.textContent = displayState;
+            const timerText = (currentState.timer || 0) + 's';
+            if (timerElement.textContent !== timerText) timerElement.textContent = timerText;
+            const uptime = Math.floor((Date.now() - startTime) / 1000);
+            const uptimeText = uptime + 's';
+            if (uptimeElement.textContent !== uptimeText) uptimeElement.textContent = uptimeText;
+            updateStatusPanel();
+        }
+
+        function updateStatusPanel() {
+            const state = currentState.state || 'NS_GREEN';
+            const timer = currentState.timer || 0;
+            const maxTimer = currentState.max_timer || 30;
+            let signalType = 'RED', signalDisplay = 'RED';
+            if (state === 'NS_GREEN' || state === 'EW_GREEN') { signalType = 'GREEN'; signalDisplay = '🟢 GO'; }
+            else if (state === 'NS_YELLOW' || state === 'EW_YELLOW') { signalType = 'YELLOW'; signalDisplay = '🟡 READY'; }
+            else if (state === 'PED_NS_WALK' || state === 'PED_EW_WALK') { signalType = 'GREEN'; signalDisplay = '🚶 WALK'; }
+            else { signalDisplay = '🔴 STOP'; }
+            const signalDot = document.getElementById('signalDot');
+            const signalName = document.getElementById('signalName');
+            signalDot.classList.remove('red', 'yellow', 'green');
+            signalDot.classList.add(signalType.toLowerCase());
+            signalName.textContent = signalDisplay;
+            const timerDisplay = document.getElementById('timerDisplay');
+            const timerProgress = document.getElementById('timerProgress');
+            timerDisplay.textContent = timer;
+            timerDisplay.classList.remove('warning', 'critical');
+            timerProgress.classList.remove('warning', 'critical');
+            if (timer <= 3) { timerDisplay.classList.add('critical'); timerProgress.classList.add('critical'); }
+            else if (timer <= 5) { timerDisplay.classList.add('warning'); timerProgress.classList.add('warning'); }
+            const percentage = Math.max(0, (timer / maxTimer) * 100);
+            timerProgress.style.width = percentage + '%';
+        }
+
+        function updateLogs() {
+            const logBox = document.getElementById('logBox');
+            const logs = currentState.logs || [];
+            logBox.innerHTML = '';
+            logs.forEach(log => {
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+                entry.textContent = log;
+                logBox.appendChild(entry);
+            });
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        async function sendRequest(endpoint) {
+            try { await fetch(endpoint, { method: 'POST' }); }
+            catch (error) { console.error(`Request to ${endpoint} failed:`, error); }
+        }
+
+        async function handlePedestrianNS(event) {
+            console.log('PED NS button clicked');
+            await handlePedestrianRequest(event, 'ns', '/api/ped-ns');
+        }
+
+        async function handlePedestrianEW(event) {
+            console.log('PED EW button clicked');
+            await handlePedestrianRequest(event, 'ew', '/api/ped-ew');
+        }
+
+        async function handlePedestrianRequest(event, direction, endpoint) {
+            triggerButtonAnimation(event.target.closest('button'));
+            console.log(`Sending POST to ${endpoint}`);
+            try { 
+                const response = await fetch(endpoint, { method: 'POST' }); 
+                console.log(`Response from ${endpoint}:`, response.status);
+            }
+            catch (error) { 
+                console.error(`Pedestrian ${direction.toUpperCase()} request failed:`, error); 
+            }
+        }
+
+        function triggerButtonAnimation(btn) {
+            btn.classList.add('pressed');
+            setTimeout(() => btn.classList.remove('pressed'), 600);
+        }
+
+        async function handleEmergencyNS() { try { await fetch('/api/emergency-ns', { method: 'POST' }); } catch (error) { console.error('Emergency NS request failed:', error); } }
+        async function handleEmergencyEW() { try { await fetch('/api/emergency-ew', { method: 'POST' }); } catch (error) { console.error('Emergency EW request failed:', error); } }
+
+        const environmentModes = { dayMode: true, nightMode: false, rainMode: false, emergencyMode: false };
+
+        function updateStatistics() {
+            const state = currentState.state || 'NS_GREEN';
+            const nowTime = Date.now();
+            if (statistics.lastState && statistics.lastState !== state) {
+                const timeInState = (nowTime - statistics.stateStartTime) / 1000;
+                if (statistics.lastState === 'NS_GREEN') statistics.nsGreenTime += timeInState;
+                else if (statistics.lastState === 'EW_GREEN') statistics.ewGreenTime += timeInState;
+                if ((statistics.lastState !== 'NS_GREEN' && state === 'NS_GREEN') || (statistics.lastState !== 'EW_GREEN' && state === 'EW_GREEN')) statistics.cycles++;
+                statistics.stateStartTime = nowTime;
+            }
+            const nsWalkNow = currentState.ped_ns === true || currentState.ped_ns === 1;
+            const ewWalkNow = currentState.ped_ew === true || currentState.ped_ew === 1;
+            if (!statistics.nsWalkActive && nsWalkNow) { statistics.nsWalkActive = true; statistics.pedRequestsServed++; }
+            else if (statistics.nsWalkActive && !nsWalkNow) statistics.nsWalkActive = false;
+            if (!statistics.ewWalkActive && ewWalkNow) { statistics.ewWalkActive = true; statistics.pedRequestsServed++; }
+            else if (statistics.ewWalkActive && !ewWalkNow) statistics.ewWalkActive = false;
+            document.getElementById('cycleCount').textContent = statistics.cycles;
+            document.getElementById('nsGreenTime').textContent = Math.round(statistics.nsGreenTime) + 's';
+            document.getElementById('ewGreenTime').textContent = Math.round(statistics.ewGreenTime) + 's';
+            document.getElementById('pedServed').textContent = statistics.pedRequestsServed;
+            statistics.lastState = state;
+        }
+
+        // Emergency toggle removed - emergency buttons now always visible
+
+        function updateBodyClasses() {
+            const rainMode = currentState.rain_mode || false;
+            const nightMode = currentState.night_mode || false;
+            
+            document.body.classList.toggle('day', !nightMode && !environmentModes.emergencyMode);
+            document.body.classList.toggle('night', nightMode);
+            document.body.classList.toggle('rain', rainMode);
+            document.body.classList.toggle('emergency', environmentModes.emergencyMode);
+            
+            // Update local environmentModes to match backend state
+            environmentModes.rainMode = rainMode;
+            environmentModes.nightMode = nightMode;
+        }
+
+        function updateModeIndicator() {
+            const indicator = document.getElementById('modeIndicator');
+            const modes = [];
+            if (environmentModes.nightMode) modes.push('Night');
+            if (environmentModes.rainMode) modes.push('Rain');
+            if (environmentModes.emergencyMode) modes.push('Emergency');
+            indicator.textContent = modes.length > 0 ? modes.join(' + ') + ' Mode' : 'Day Mode';
+        }
+
+        function startPolling() { updateState(); if (updateIntervalId) clearInterval(updateIntervalId); updateIntervalId = setInterval(updateState, 1000); }
+        function stopPolling() { if (updateIntervalId) { clearInterval(updateIntervalId); updateIntervalId = null; } }
+
+        async function handleNightMode(event) {
+            triggerButtonAnimation(event.target.closest('button'));
+            try {
+                await fetch('/api/toggle-night', { method: 'POST' });
+            } catch (error) {
+                console.error('Night mode toggle failed:', error);
+            }
+        }
+
+        async function handleRainMode(event) {
+            triggerButtonAnimation(event.target.closest('button'));
+            try {
+                await fetch('/api/toggle-rain', { method: 'POST' });
+            } catch (error) {
+                console.error('Rain mode toggle failed:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('nightModeBtn')?.addEventListener('click', handleNightMode);
+            document.getElementById('rainModeBtn')?.addEventListener('click', handleRainMode);
+            document.getElementById('pedNSBtn')?.addEventListener('click', handlePedestrianNS);
+            document.getElementById('pedEWBtn')?.addEventListener('click', handlePedestrianEW);
+            document.getElementById('emergencyNSBtn')?.addEventListener('click', (e) => { triggerButtonAnimation(e.target.closest('button')); handleEmergencyNS(); });
+            document.getElementById('emergencyEWBtn')?.addEventListener('click', (e) => { triggerButtonAnimation(e.target.closest('button')); handleEmergencyEW(); });
+            document.addEventListener('visibilitychange', () => { document.hidden ? stopPolling() : startPolling(); });
+            window.addEventListener('beforeunload', stopPolling);
+            startPolling();
+        });
+    </script>
+</body>
+</html>
