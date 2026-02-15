@@ -17,35 +17,47 @@ Your traffic light simulator is now ready for the web! Here's how to set it up a
 
 ## Deployment Options
 
-### Option 1: Heroku (Free tier available)
-1. Create account at https://www.heroku.com
+### Option 1: Render (EASIEST - Recommended!)
+**Free tier available, deploys in 5 minutes:**
+
+1. Go to https://render.com and sign up (use GitHub login)
+2. Click "New +" → "Web Service"
+3. Connect your GitHub repository: `GHOST-031/traffic-light-improvised-`
+4. Configure:
+   - **Name**: `traffic-light-simulator` (or any name)
+   - **Environment**: `Python 3`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `python app.py`
+5. Click "Create Web Service"
+6. Wait 2-3 minutes for deployment
+7. Your app will be live at: `https://traffic-light-simulator.onrender.com`
+
+**That's it!** Your app is now live on the internet.
+
+### Option 2: Railway (Also very easy)
+1. Go to https://railway.app and sign up with GitHub
+2. Click "New Project" → "Deploy from GitHub repo"
+3. Select `GHOST-031/traffic-light-improvised-`
+4. Railway auto-detects everything and deploys
+5. Get your live URL from the dashboard
+
+### Option 3: PythonAnywhere (Good for Python)
+1. Sign up at https://www.pythonanywhere.com (free tier)
+2. Upload your files or clone from GitHub
+3. Configure web app in Web tab
+4. Set working directory and WSGI configuration
+5. Reload and visit your URL
+
+### Option 4: Heroku
+**Note**: Heroku removed free tier, now requires payment
+1. Sign up at https://www.heroku.com
 2. Install Heroku CLI
-3. Create `Procfile` in project root:
-   ```
-   web: python app.py
-   ```
-4. Deploy:
+3. Deploy:
    ```bash
    heroku login
    heroku create your-app-name
    git push heroku main
    ```
-
-### Option 2: PythonAnywhere (Very easy for beginners)
-1. Sign up at https://www.pythonanywhere.com
-2. Upload your files
-3. Configure web app settings
-4. Done!
-
-### Option 3: Render (Easy, free tier available)
-1. Sign up at https://render.com
-2. Connect GitHub repository
-3. Create new Web Service
-4. Point to `app.py` as start command
-5. Deploy
-
-### Option 4: AWS/Azure/Google Cloud
-See docs for each platform - more complex but more scalable.
 
 ## What Changed
 

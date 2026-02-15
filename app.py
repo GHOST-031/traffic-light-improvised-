@@ -276,6 +276,8 @@ if __name__ == '__main__':
     sim_thread = threading.Thread(target=run_simulation, daemon=True)
     sim_thread.start()
     
-    # Run Flask app on port 8000 with threading enabled
-    app.run(host='127.0.0.1', port=8000, debug=False, threaded=True)
+    # Run Flask app - use environment port for deployment, fallback to 8000 locally
+    import os
+    port = int(os.environ.get('PORT', 8000))
+    app.run(host='0.0.0.0', port=port, debug=False, threaded=True)
 
