@@ -6,9 +6,3 @@ __pycache__/
 *.log
 *.backup*
 .DS_Store
-venv/
-env/
-.env
-*.swp
-*.swo
-*~
